@@ -1,0 +1,58 @@
+# ==========================================
+# NODE.JS & FRONTEND (Vite/React)
+# ==========================================
+node_modules/
+dist/
+build/
+.eslintcache
+*.tsbuildinfo
+.next/
+
+# ==========================================
+# HARDHAT & SMART CONTRACTS
+# ==========================================
+# Compilação e Cache
+artifacts/
+cache/
+typechain-types/
+
+# Arquivos de teste temporários
+coverage/
+coverage.json
+.nyc_output/
+
+# ==========================================
+# SENSITIVE DATA (SEGURANÇA MÁXIMA)
+# ==========================================
+# Variáveis de ambiente (NUNCA suba chaves privadas ou RPC URLs públicas)
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Chaves privadas e carteiras (Wallets)
+*.pem
+*.key
+**/private-key.txt
+**/wallet.json
+**/keystore/
+
+# ==========================================
+# SYSTEM & IDE
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# BACKUPS & MISC
+# ==========================================
+# Se você tem backups manuais na pasta, ignore-os
+arquivado/
+BACKUP/

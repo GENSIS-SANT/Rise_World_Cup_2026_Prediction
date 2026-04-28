@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --rise-neon: #00d4ff;
+  --rise-purple: #7c3aed;
+  --rise-green: #22c55e;
+  --rise-gold: #f59e0b;
+  --rise-dark: #0f172a;
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-gray-900/60 backdrop-blur-xl border border-white/10;
+  }
+  
+  .neon-button {
+    @apply bg-gradient-to-r from-rise-neon to-rise-purple 
+           hover:from-rise-neon/90 hover:to-rise-purple/90 
+           text-white font-semibold py-2 px-4 rounded-xl 
+           transition-all duration-300 shadow-lg shadow-rise-neon/20;
+  }
+  
+  .input-cyber {
+    @apply bg-gray-800/80 border border-gray-700 text-white 
+           placeholder-gray-500 focus:border-rise-neon focus:ring-1 
+           focus:ring-rise-neon/30 transition-all;
+  }
+}
+
+body {
+  @apply bg-gray-950 text-white;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.font-orbitron {
+  font-family: 'Orbitron', monospace;
+}
