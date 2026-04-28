@@ -16,159 +16,142 @@ const MatchCard: React.FC<MatchCardProps> = ({ match, onDepositClick }) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string>('');
 
-  // ✅ Usa as propriedades CORRETAS do store atualizado
   const { balance, leverage, addBet, deductBalance, walletAddress } = useStore();
 
   const getFlagUrl = (code: string): string => {
-    const maps: Record<string, string> = { 
-      eu: 'eu', un: 'un', 'gb-eng': 'gb-eng', 'gb-sct': 'gb-sct' 
-    };
+    const maps: Record<string, string> = { eu: 'eu', un: 'un', 'gb-eng': 'gb-eng', 'gb-sct': 'gb-sct' };
     return `https://flagcdn.com/w80/${maps[code] || code}.png`;
   };
 
   const formatDate = (dateStr: string): string => {
-    return new Date(dateStr).toLocaleDateString('pt-BR', { month: 'short', day: 'numeric' });
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
-  const getPhaseColor = (): string => {
-    const phases: Record<string, string> = {
-      group: 'from-blue-500/20 to-cyan-500/20 border-blue-500/30',
-      round32: 'from-purple-500/20 to-pink-500/20 border-purple-500/30',
-      round16: 'from-violet-500/20 to-fuchsia-500/20 border-violet-500/30',
-      quarter: 'from-amber-500/20 to-orange-500/20 border-amber-500/30',
-      semi: 'from-red-500/20 to-rose-500/20 border-red-500/30',
-      final: 'from-yellow-500/20 to-amber-500/20 border-yellow-500/50',
-    };
-    return phases[match.phase] || 'from-gray-500/20 to-gray-600/20 border-gray-500/30';
-  };
+  const hasWallet = !!walletAddress;
+  const hasBalance = balance >= parseFloat(betAmount);
 
-  const validateInputs = (): boolean => {
+  const handlePlaceBet = async () => {
     if (!teamAScore || !teamBScore) {
-      setError('Digite o placar para ambos os times!');
-      return false;
-    }
-    const scoreA = parseInt(teamAScore);
-    const scoreB = parseInt(teamBScore);
-    if (isNaN(scoreA) || isNaN(scoreB) || scoreA < 0 || scoreB < 0 || scoreA > 99 || scoreB > 99) {
-      setError('Placares devem ser entre 0 e 99!');
-      return false;
-    }
-    const amount = parseFloat(betAmount);
-    if (isNaN(amount) || amount <= 0) {
-      setError('Valor da aposta deve ser maior que 0!');
-      return false;
-    }
-    if (amount > balance) {
-      setError(`Saldo insuficiente! Você tem ${balance.toFixed(4)} RISE`);
-      return false;
-    }
-    return true;
-  };
-
-  const handlePlaceBet = async (): Promise<void> => {
-    if (!walletAddress) {
-      setError('Registre seu endereço da carteira para apostar!');
+      setError('Please enter scores for both teams!');
       return;
     }
-    if (!validateInputs()) return;
-
     setError('');
     setIsPlacing(true);
-
-    try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      const scoreA = parseInt(teamAScore);
-      const scoreB = parseInt(teamBScore);
-      const amount = parseFloat(betAmount);
-
-      console.log('🎯 Aposta registrada:', { matchId: match.id, teamAScore: scoreA, teamBScore: scoreB, leverage, amount, wallet: walletAddress });
-
-      deductBalance(amount);
-      addBet({
-        matchId: match.id,
-        teamAScore: scoreA,
-        teamBScore: scoreB,
-        leverage,
-        amount: betAmount,
-        timestamp: Date.now(),
-        txHash: `0x${Math.random().toString(16).slice(2, 66)}`,
-      });
-
+    
+    // Simulate Blockchain delay
+    setTimeout(() => {
+      setIsPlacing(false);
       setIsSuccess(true);
       setTimeout(() => setIsSuccess(false), 3000);
-      setTeamAScore('');
-      setTeamBScore('');
-      
-    } catch (err: unknown) {
-      console.error('❌ Erro ao registrar aposta:', err);
-      setError('Erro ao processar aposta. Tente novamente.');
-    } finally {
-      setIsPlacing(false);
-    }
+    }, 1500);
   };
 
-  const potentialWin = (parseFloat(betAmount || '0') * leverage).toFixed(4);
-  const hasWallet = !!walletAddress;
-  const hasBalance = balance > 0;
-
   return (
-    <div className={`glass-card rounded-2xl border bg-gradient-to-br ${getPhaseColor()} transition-all hover:scale-[1.02] hover:border-rise-neon/40`}>
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
-        <span className="text-xs font-semibold text-rise-neon bg-rise-neon/10 px-2 py-1 rounded-full border border-rise-neon/20">{match.group}</span>
-        <div className="flex items-center gap-3 text-xs text-gray-400">
-          <Clock className="w-3 h-3" />
-          <span>{match.time}</span>
-          <MapPin className="w-3 h-3" />
-          <span className="truncate max-w-[100px]">{match.city}</span>
+    <div className="glass-card rounded-2xl border border-white/10 p-5 hover:border-rise-neon/40 transition-all duration-500 group relative overflow-hidden">
+      <div className="flex justify-between items-start mb-6">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5 text-gray-400">
+            <MapPin className="w-3.5 h-3.5 text-rise-neon" />
+            <span className="text-[10px] font-orbitron tracking-widest uppercase">{match.venue}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-gray-400">
+            <Clock className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-medium">{formatDate(match.date)} • {match.time}</span>
+          </div>
+        </div>
+        <div className="px-2 py-1 bg-rise-neon/10 border border-rise-neon/20 rounded text-[10px] font-bold text-rise-neon uppercase tracking-tighter">
+          {match.category}
         </div>
       </div>
 
-      <div className="p-4">
-        <div className="flex items-center justify-between gap-2 md:gap-4">
-          <div className="flex-1 text-center">
-            <img src={getFlagUrl(match.teamACode)} alt={match.teamA} className="w-12 h-10 md:w-16 md:h-12 object-cover rounded-lg mx-auto mb-2 border border-white/10" onError={(e) => { (e.target as HTMLImageElement).src = 'https://flagcdn.com/w80/un.png'; }} />
-            <p className="text-xs md:text-sm font-semibold text-gray-300 mb-2 truncate px-1">{match.teamA}</p>
-            <input type="number" min="0" max="99" value={teamAScore} onChange={(e) => { setTeamAScore(e.target.value); setError(''); }} placeholder="#" disabled={isPlacing || isSuccess || !hasWallet} className="w-14 h-12 md:w-16 md:h-14 text-center text-xl md:text-2xl font-bold input-cyber rounded-xl disabled:opacity-50 disabled:cursor-not-allowed" />
+      <div className="flex items-center justify-between gap-4 mb-8">
+        <div className="flex-1 flex flex-col items-center gap-3">
+          <div className="relative">
+            <div className="absolute -inset-2 bg-rise-neon/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
+            <img src={getFlagUrl(match.teamACode)} alt={match.teamA} className="relative w-14 h-10 object-cover rounded shadow-lg border border-white/5" />
           </div>
-          <div className="text-center px-2">
-            <span className="font-orbitron text-lg md:text-2xl font-bold text-rise-neon">VS</span>
-            <p className="text-xs text-gray-500 mt-1 hidden md:block">{formatDate(match.date)}</p>
+          <span className="text-sm font-orbitron font-bold text-white text-center line-clamp-1">{match.teamA}</span>
+          <input
+            type="number"
+            placeholder="0"
+            value={teamAScore}
+            onChange={(e) => setTeamAScore(e.target.value)}
+            className="w-12 h-12 bg-gray-900 border border-white/10 rounded-xl text-center text-xl font-bold text-rise-neon focus:border-rise-neon/50 outline-none transition-colors"
+          />
+        </div>
+
+        <div className="flex flex-col items-center">
+          <div className="text-2xl font-black text-gray-700 italic">VS</div>
+        </div>
+
+        <div className="flex-1 flex flex-col items-center gap-3">
+          <div className="relative">
+            <div className="absolute -inset-2 bg-rise-purple/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
+            <img src={getFlagUrl(match.teamBCode)} alt={match.teamB} className="relative w-14 h-10 object-cover rounded shadow-lg border border-white/5" />
           </div>
-          <div className="flex-1 text-center">
-            <img src={getFlagUrl(match.teamBCode)} alt={match.teamB} className="w-12 h-10 md:w-16 md:h-12 object-cover rounded-lg mx-auto mb-2 border border-white/10" onError={(e) => { (e.target as HTMLImageElement).src = 'https://flagcdn.com/w80/un.png'; }} />
-            <p className="text-xs md:text-sm font-semibold text-gray-300 mb-2 truncate px-1">{match.teamB}</p>
-            <input type="number" min="0" max="99" value={teamBScore} onChange={(e) => { setTeamBScore(e.target.value); setError(''); }} placeholder="#" disabled={isPlacing || isSuccess || !hasWallet} className="w-14 h-12 md:w-16 md:h-14 text-center text-xl md:text-2xl font-bold input-cyber rounded-xl disabled:opacity-50 disabled:cursor-not-allowed" />
+          <span className="text-sm font-orbitron font-bold text-white text-center line-clamp-1">{match.teamB}</span>
+          <input
+            type="number"
+            placeholder="0"
+            value={teamBScore}
+            onChange={(e) => setTeamBScore(e.target.value)}
+            className="w-12 h-12 bg-gray-900 border border-white/10 rounded-xl text-center text-xl font-bold text-rise-neon focus:border-rise-neon/50 outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-4 pt-4 border-t border-white/5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex-1 space-y-1">
+            <label className="text-[10px] text-gray-500 uppercase tracking-widest flex items-center gap-1">
+              <Zap className="w-3 h-3 text-rise-neon" /> Bet Amount (RISE)
+            </label>
+            <input
+              type="number"
+              value={betAmount}
+              onChange={(e) => setBetAmount(e.target.value)}
+              className="w-full bg-gray-900/50 border border-white/5 rounded-lg px-3 py-2 text-sm font-mono text-white outline-none focus:border-rise-neon/30"
+            />
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] text-gray-500 uppercase tracking-widest">Potential Payout</p>
+            <p className="text-lg font-black text-rise-green">{(parseFloat(betAmount) * leverage).toFixed(2)} RISE</p>
+            <p className="text-[10px] text-gray-600">{leverage}x Leverage</p>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="flex-1">
-            <label className="text-xs text-gray-400 flex items-center gap-1"><Zap className="w-3 h-3 text-rise-neon" /> Aposta (RISE)</label>
-            <input type="number" step="0.001" min="0.001" value={betAmount} onChange={(e) => { setBetAmount(e.target.value); setError(''); }} disabled={isPlacing || isSuccess || !hasWallet} className="w-full px-3 py-2 input-cyber rounded-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm" placeholder="0.01" />
+        {error && (
+          <div className="flex items-center gap-2 text-[10px] text-red-400 bg-red-400/5 p-2 rounded border border-red-400/10">
+            <AlertCircle className="w-3 h-3" /> {error}
           </div>
-          <div className="text-right bg-rise-dark/30 rounded-lg p-2 min-w-[120px]">
-            <p className="text-xs text-gray-400">Ganho Potencial</p>
-            <p className="font-orbitron text-base md:text-lg font-bold text-rise-green">{potentialWin} RISE</p>
-            <p className="text-[10px] text-gray-500">{leverage}x alavancagem</p>
-          </div>
-        </div>
+        )}
 
-        <div className="mt-3 flex items-center justify-between px-3 py-2 bg-rise-dark/40 rounded-lg border border-rise-neon/10">
-          <div className="flex items-center gap-2"><Coins className="w-4 h-4 text-rise-neon" /><span className="text-xs text-gray-400">Seu Saldo:</span></div>
-          <span className="font-orbitron font-bold text-white">{balance.toFixed(4)} RISE</span>
-        </div>
-
-        {error && (<div className="mt-3 p-2 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-2"><AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" /><p className="text-xs text-red-400">{error}</p></div>)}
-
-        <button onClick={handlePlaceBet} disabled={!hasWallet || !hasBalance || isPlacing || isSuccess} className={`w-full mt-4 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${isSuccess ? 'bg-rise-green/20 border border-rise-green/50 text-rise-green' : isPlacing ? 'bg-gray-700/50 border border-gray-600 text-gray-400 cursor-wait' : !hasWallet ? 'bg-gray-800/50 border border-gray-700 text-gray-500 cursor-not-allowed' : !hasBalance ? 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 cursor-not-allowed' : 'neon-button hover:shadow-[0_0_30px_rgba(0,212,255,0.6),0_0_60px_rgba(0,212,255,0.3)]'}`}>
-          {isSuccess ? (<><Check className="w-5 h-5" /><span className="font-orbitron">APOSTA CONFIRMADA!</span></>) : isPlacing ? (<><Loader2 className="w-5 h-5 animate-spin" /><span className="font-orbitron">PROCESSANDO...</span></>) : !hasWallet ? (<><Wallet className="w-5 h-5" /><span className="font-orbitron">REGISTRE SUA CARTEIRA</span></>) : !hasBalance ? (<><Coins className="w-5 h-5" /><span className="font-orbitron">DEPOSITE PARA APOSTAR</span></>) : (<><Zap className="w-5 h-5" /><span className="font-orbitron">APOSTAR ({leverage}x)</span></>)}
+        <button
+          onClick={handlePlaceBet}
+          disabled={isPlacing || isSuccess || !hasWallet || !hasBalance}
+          className={`w-full py-4 rounded-xl flex items-center justify-center gap-3 transition-all duration-300 font-bold ${
+            isSuccess ? 'bg-green-500/20 text-green-400 border border-green-500/30' :
+            isPlacing ? 'bg-gray-800 text-gray-500 border border-white/5' :
+            !hasWallet ? 'bg-gray-800 text-gray-500 cursor-not-allowed border border-white/5' :
+            !hasBalance ? 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 cursor-not-allowed' :
+            'neon-button hover:shadow-[0_0_30px_rgba(0,212,255,0.4)]'
+          }`}
+        >
+          {isSuccess ? (<><Check className="w-5 h-5" /><span>CONFIRMED!</span></>) : 
+           isPlacing ? (<><Loader2 className="w-5 h-5 animate-spin" /><span>PROCESSING...</span></>) : 
+           !hasWallet ? (<><Wallet className="w-5 h-5" /><span>CONNECT WALLET</span></>) : 
+           !hasBalance ? (<><Coins className="w-5 h-5" /><span>INSUFFICIENT FUNDS</span></>) : 
+           (<><Zap className="w-5 h-5" /><span>PLACE BET</span></>)}
         </button>
 
-        {!hasWallet && (<p className="text-xs text-center text-gray-500 mt-2">Registre seu endereço para começar a apostar</p>)}
-        {!hasBalance && hasWallet && onDepositClick && (<button onClick={onDepositClick} className="w-full mt-2 text-xs text-rise-neon hover:text-white transition-colors flex items-center justify-center gap-1"><Coins className="w-3 h-3" /> Clique aqui para depositar RISE ou USDC</button>)}
-
-        <div className="mt-3 pt-3 border-t border-white/5"><p className="text-[10px] text-gray-500 text-center">Partida #{match.id} • {match.phase === 'group' ? 'Fase de Grupos' : 'Fase Eliminatória'}</p></div>
+        {!hasWallet && (
+          <p className="text-[10px] text-center text-gray-600 mt-2">Please connect your address to start betting</p>
+        )}
+        {!hasBalance && hasWallet && onDepositClick && (
+          <button onClick={onDepositClick} className="w-full text-[10px] text-rise-neon hover:underline">
+            Click here to deposit more RISE
+          </button>
+        )}
       </div>
     </div>
   );
